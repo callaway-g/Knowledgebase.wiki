@@ -30,9 +30,76 @@
 ## Tagについて
 ## Port Mapping & Port Publishing
 ## コンテナデータの永続化について
+## 環境変数
+- 実行するpythonスクリプトの中で環境変数を使用する場合
+- pythonの中では
+``` python
+ color = os.environ,get('APP_COLOR')
+```
+- shellで
+``` bash
+ export APP_COLOR=blue; python app.py
+```
+- docker コンテナ実行時は`-e`で環境変数を設定できる
+``` bash
+ docker run -e APP_COLOR=blue <app-name>
+```
+- すでに実行中のコンテナの環境変数を確認するには？
+- `config`セクションの下に`Env`があり、ここに環境変数がリストされている。
+``` bash
+  docker inspect <container-id> | jq '.[].Config.Env'
+```
+### オプションの順番が決まっているかも・・・？
+
+- これで動いた
+``` bash
+docker run -p 38282:8080 --name blue-app -e APP_COLOR=blue -d kodekloud/simple-webapp
+```
+- これはだめ
+``` bash
+ docker run -e APP_COLOR=blue -p 38282:8080 -d kodekloud/simple-webapp --name blue-app
+```
+
+### envの確認
+``` bash
+ docker exec -it <container-name> env
+```
+## コマンドとエントリポイント
+### 通常のOSコンテナの実行
+- 通常Ubuntuコンテナを動かしてもインスタンス実行されすぐに終了する。
+- 実行中コンテナをリストアップしてもコンテナが実行されている状態は確認できない
+- すべてのコンテナ表示で実行した新しいコンテナが終了状態であることがわかる
+### なぜそうなのか？
+- 仮想マシンとは違い、コンテナはOSをホストするための物ではない
+- コンテナは通常、Webサーバ、アプリケーションサーバ、ＤＢサーバなどをホストしたり、 計算や分析などの特定のタスクやプロセスを実行するためのもの
+- タスクが終了するとコンテナも終了する。コンテナは中のプロセスが生きている限り動くだけ
+### コンテナ内の処理は誰が定義するの？
+- `nginx`などの`Dockerfile`の中を見てみると、`CMD`があり、これはコマンドの略でコンテナ内で実行するプログラムを定義している。
+
+### 常に起動時に同じコマンドを実行させるためには
+- `Dockerfile`に`CMD`のあとに定義する。
+  - シェルのように単純にコマンドを指定する方法
+    - `CMD command param1`
+  - JSON配列のように定義する方法
+    - `CMD ["command","param1"]`  
+    - JSON配列で定義する場合は、常に最初の要素が実行ファイルである
+- 起動時にparamだけ渡す方法
+  - `CMD`の定義と関係なく、実行時に通常通りコマンドラインでコマンドと引数を渡す方法
+  - `ENTRYPOINT`命令を使用する方法
+    - エントリポイント命令はコンテナ起動時に実行されるプログラムを指定できる
+    - コマンド命令のようなもので、コマンドラインで何を指定しても。それがエントリポイントに付加される
+    - エントリポイントの後に`CMD`でデフォルトの引数を定義することができる。この場合はエントリポイント命令もコマンド命令も必ずJSON形式で定義しなければならない。
+    ``` bash
+      #例えば
+      ENTRYPOINT ["sleep"]
+      CMD ["5"]
+    ```
+- 実行中にどうしても上書きしたい場合は`--entrypoint`オプションで書き換えられる
+  ``` bash
+    docker run --entrypoint sleep2.0 <container-name> 10
+  ```
 ## Docker Compose
 - [Docker Composeについて](https://github.com/callaway-g/Knowledgebase/wiki/Docker-Compose%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6)
-
 ## Docker Registry
 - レジストリとは?Dockerイメージが保存されている場所
 - デフォルトはDocker hub(DNS: `docker.io`)
