@@ -176,7 +176,7 @@ IDは最初の何文字かでもコンテナを特定できるようになって
 - docker hubで確認できる
   - <img width="1200" height="685" alt="Image" src="https://github.com/user-attachments/assets/0dbc5697-7843-4840-aa9a-e48680f08fc3" />
   - `24.04`に`latest`がついている
-## Port Mapping & Port Publishing
+# Port Mapping & Port Publishing
 - 例えばコンテナでWebアプリを起動した場合
 ```
 docker run <webapp>
