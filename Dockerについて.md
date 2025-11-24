@@ -1,5 +1,4 @@
-# Dockerについての学習内容まとめ
-## Docker OverView
+# Docker OverView
 ### コンテナーとは？
 - 完全に独立した環境
   - 仮想マシン同様、独自のプロセス、サービス、ネットワークインターフェイス、マウントを持つことができる。
@@ -19,7 +18,7 @@
     - コンテナ内部で見えるシステムリソース情報を分離し、リソースの割り当てや制限をわかりやすくする。
     - コンテナ化環境でリソース分離の透明性を向上させ、快適な運用を支援。
 ---
-## Docker Basic Command
+# Docker Basic Command
 - run
   - ホスト上で指定したイメージのインスタンスを実行(コンテナの起動)
   - イメージが存在しない場合はDocker hubからイメージを取り込む(最初の１回)
@@ -169,7 +168,7 @@ IDは最初の何文字かでもコンテナを特定できるようになって
    #イメージ別
    docker system df -v
   ```
-## Tagについて
+# Tagについて
 - image名のあとに`:`で区切ってバージョンをしてする
 - 例えば `ubuntu:latest`　←　これをタグという
 - タグを指定しない場合、デフォルトのタグを最新とみなす
@@ -194,7 +193,7 @@ docker run <webapp>
 - ユーザーからはホストのIP、例えば`http://192.168.1.5:80`でアクセスできるようになる
 - マルチコンテナで実行できるため、複数のコンテナを別々のポートにマッピングして実行できる
 
-## コンテナデータの永続化について
+# コンテナデータの永続化について
 - コンテナではどのようにデータの永続化するのか？
   - 例えばデータベース(Mysql)のコンテナを起動すると、そのデータファイルはコンテナ内の`/var/lib/mysql`の場所に格納される
   - コンテナは独立したファイルシステムを持つため、すべてのファイルの変更はコンテナ内で行われる
@@ -209,7 +208,7 @@ docker run <webapp>
 ```
 docker run -p 8080:8080 -v /root/my-jenkins-data:/var/jenkins_home -u root jenkins/jenkins
 ```
-## 環境変数
+# 環境変数
 - 実行するpythonスクリプトの中で環境変数を使用する場合
 - pythonの中では
 ``` python
@@ -243,7 +242,7 @@ docker run -p 38282:8080 --name blue-app -e APP_COLOR=blue -d kodekloud/simple-w
 ``` bash
  docker exec -it <container-name> env
 ```
-## コマンドとエントリポイント
+# コマンドとエントリポイント
 ### 通常のOSコンテナの実行
 - 通常Ubuntuコンテナを動かしてもインスタンス実行されすぐに終了する。
 - 実行中コンテナをリストアップしてもコンテナが実行されている状態は確認できない
@@ -277,11 +276,11 @@ docker run -p 38282:8080 --name blue-app -e APP_COLOR=blue -d kodekloud/simple-w
   ``` bash
     docker run --entrypoint sleep2.0 <container-name> 10
   ```
-## Docker File
+# Docker File
 - [Docker Fileについて](https://github.com/callaway-g/Knowledgebase/wiki/Docker-File%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6)
-## Docker Compose
+# Docker Compose
 - [Docker Composeについて](https://github.com/callaway-g/Knowledgebase/wiki/Docker-Compose%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6)
-## Docker Registry
+# Docker Registry
 - レジストリとは?Dockerイメージが保存されている場所
 - デフォルトはDocker hub(DNS: `docker.io`)
 - registryもそもそもアプリケーション
@@ -309,7 +308,7 @@ docker run -p 38282:8080 --name blue-app -e APP_COLOR=blue -d kodekloud/simple-w
 |タグの一覧取得 | curl http://localhost:5000/v2/<イメージ名>/tags/list|
 |認証付きアクセス（HTTPS） | curl -u user:pass https://myregistry:5000/v2/_catalog|
 
-## Docker Engine
+# Docker Engine
 - dockerをlinuxにインストールする場合、実際には３つの異なる機能をインストールしている。
   - Docker CLI
     - コンテナの起動、停止、イメージの破棄など、これまで使用してきたコマンドラインインターフェース
@@ -328,8 +327,7 @@ docker run -p 38282:8080 --name blue-app -e APP_COLOR=blue -d kodekloud/simple-w
      docker -H=10.123.2.1:2375 run niginx
    ```
 
-### containerization
-
+## containerization
 - Dockerはワークスペースを分離するために名前空間を使用する
 - Dockerのnamespaceは、Linuxカーネルの機能で、コンテナごとにプロセスやネットワーク、ファイルシステムなどのシステムリソースを分離して独立した環境を作る仕組みです。これにより、コンテナはあたかも独自の専用のシステムを持っているかのように動作し、別のコンテナやホストのリソースとは干渉しません。
 - 具体的には、Dockerは以下の名前空間（namespace）を使い分けてリソース分離を実現しています。
@@ -340,7 +338,6 @@ docker run -p 38282:8080 --name blue-app -e APP_COLOR=blue -d kodekloud/simple-w
   - User namespace（ユーザーIDの分離）
   - UTS namespace（ホスト名の分離）
     - 主に「ホスト名」と「NISドメイン名」を分離・管理する機能です。  
-
 ####  PID namespace（プロセスIDの分離）
 - Linuシステムは起動時に必ずプロセス１から起動
 - これはルートプロセスで完全にシステムが起動するまでに他のすべてのプロセスをキックする
@@ -356,8 +353,7 @@ docker run -p 38282:8080 --name blue-app -e APP_COLOR=blue -d kodekloud/simple-w
     # 100MBにメモリを制限
     docker run --memory=100m ubuntu
   ```
-
-## Docker Storage
+# Docker Storage
 ### Docker file system
 - Dockerをインストールすると、/var/lib/dockerにフォルダ構造が作成される。
 - コンテナに関連するファイルはすべてここに保存される
@@ -409,7 +405,7 @@ Dockerのレイヤーは差分単位で構成され、変更があった部分�
    ```
 > [!IMPORTANT]
 Dockerではストレージドライバ（例えばoverlay2, aufs, devicemapperなど）がコピーオンライトの実装を担っており、環境によって細かい挙動は異なります。一般に、読み込みは共有データから行い、書き込み初回時に該当部分だけコピーが発生する点は、OSや一般的なメモリ管理のコピーオンライトと同様です。
-## Docker Network
+# Docker Network
 - dockerはインストールすると自動的に３つのネットワークが構成される。
   - bridge
     - defaultでコンテナが接続されるネットワーク 
@@ -456,7 +452,7 @@ Dockerではストレージドライバ（例えばoverlay2, aufs, devicemapper�
 > [!IMPORTANT]
 コンテナごとに独立したネットワーク空間を作成し、ネットワークインターフェースやIPアドレス、ルーティングテーブルなどのネットワーク設定を分離するLinuxの機能です。これにより、ホストや他のコンテナとは別のネットワーク環境を持ち、同じポート番号を別々のコンテナで使うことが可能になります。また、コンテナ間はDockerの仮想ネットワークを通じて通信し、外部と通信するときはNATファイアウォールを経由します。
 ネットワークの分離はセキュリティ面でも有効で、コンテナ同士が直接干渉できない隔離境界を提供します。Dockerはコンテナ作成時に専用のnetwork namespaceを作り、vethペアという仮想NICでホストのネットワークブリッジ（通常はdocker0）に接続します。これによりコンテナは独自のネットワークスタックで動作しつつ、ホストや他のコンテナとネットワーク通信できる状態になります。network namespaceはLinuxの名前空間の一種で、他にもマウント(namespace)、プロセスID(namespace)などと並んでリソースの分離に使われています。コンテナのnetwork namespaceはプロセスIDからも確認でき、ホストのネットワークスタックとは別個のものです.
-## Docker on Windows
+# Docker on Windows
 1. Docker on Windows using Docker ToolBox
 - ToolBoxのインストールexeを実行するだけ
   - Oracle Virtualbox
@@ -483,12 +479,12 @@ Dockerではストレージドライバ（例えばoverlay2, aufs, devicemapper�
     - Nano Server
     - Windows10 Professional and Enterprise(Hyper V isolated Containers) 
 #### 同一ホスト上では共存できないので注意
-## Docker on Mac
+# Docker on Mac
 1. Docker on Mac using Docker Toolbox
 - Windowsと同じ
 2. Docker Desktop for Mac
 - Hyper Kitを使用し仮想化する。
-## Container Orchestration
+# Container Orchestration
 - 利用者の増加などで負荷が増加した場合、コンテナの状態性能、健全性を監視し、必要に応じ状況を改善する必要がある。
 - 大規模アプリケーションを何万ものコンテナでデプロイする場合、直接監視・操作するのは現実的なアプローチではない。
 ### コンテナオーケストレーションはソリューションです。
