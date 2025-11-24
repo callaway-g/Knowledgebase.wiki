@@ -1,35 +1,215 @@
 # Dockerについての学習内容まとめ
-## Docker Over View
+## Docker OverView
+### コンテナーとは？
+- 完全に独立した環境
+  - 仮想マシン同様、独自のプロセス、サービス、ネットワークインターフェイス、マウントを持つことができる。
+  -  OSのカーネルはすべて同じ物を共有する。
+- コンテナの種類
+  - LXC
+    - Linux Container
+    - システム全体をコンテナ化でき、仮想マシンに近い環境を軽量に提供。
+    - LXC自体はAPIや多機能なマネジメント機能は持たず、主に上級者向けのツール
+  - LXD
+    - Linux Container Daemon 
+    - LXCの全機能に加え、ネットワーク・ストレージの統合管理、スナップショット、ライブマイグレーション、仮想マシン（LXD 4.0以降）の管理機能も提供。
+    - 複数ホストや大規模運用、API制御など現代的な運用に適し、運用効率・管理性が大幅に向上する。
+    - LXDは内部的にLXCを利用しており、ユーザーフレンドリーなインターフェースと機能のスーパーセットを提供する。
+  - LXCFS
+    - LXC File System 
+    - コンテナ内部で見えるシステムリソース情報を分離し、リソースの割り当てや制限をわかりやすくする。
+    - コンテナ化環境でリソース分離の透明性を向上させ、快適な運用を支援。
+---
 ## Docker Basic Command
-## docker imageの全消し
+- run
+  - ホスト上で指定したイメージのインスタンスを実行(コンテナの起動)
+  - イメージが存在しない場合はDocker hubからイメージを取り込む(最初の１回)
+  ``` 
+   docker run nginx
+  ```
+- コンテナ上でホストされているアプリケーションの実行
+  - 実行結果が返ってくる、出力以外何もできない
+  - Ctrl + cで止めれる
+  - `-d`を使用するとバックグラウンドでコンテナが実行されすぐにプロンプトに戻る
+  ```
+   docker run ubuntu/sample-app
+  ```
+> [!NOTE]
+IDは最初の何文字かでもコンテナを特定できるようになっている(全部入力する必要なし)
 
-``` bash
-  docker image prune -a
-```
+- ベースコンテナに直接ログインしてbashを実行する方法
+  ```
+   docker run -it centos bash
+  ```
+- name指定でコンテナ起動
+  - webappって名前のコンテナを起動したい
+  ```
+  user01@docker-test:~$ docker run -d --name webapp ubuntu:latest
+  eaf52535ed8d1d8e732c357bfeb0ed302b3dbc8ab12b52927b3371e672a4c6b8
+  user01@docker-test:~$ docker ps -a
+  CONTAINER ID   IMAGE           COMMAND       CREATED          STATUS                      PORTS     NAMES
+  eaf52535ed8d   ubuntu:latest   "/bin/bash"   11 seconds ago   Exited (0) 10 seconds ago             webapp
+  ```
+- `--name`で名前を付けれる
+- 入力
+  - デフォルトではdockerコンテナはコンソールにアタッチされていても標準入力を待ち受けしない
+  - `-i`を使用して実行するとインタラクティブモードで起動できるため標準入力を待ち受けることができる
+  - プロンプトの出力をアタッチするためには`-t`オプションもつければいい
+---
+- ps
+  - 実行中のすべてのコンテナのIDとかステータスを表示
+  - 起動時に未指定だと勝手にnamesもつけられている
+  - `-a`オプションで実行中じゃないコンテナもすべて表示
+  ```
+   docker ps
+  ```
+- docker ps のステータス
+  - 正常終了の場合はすべて`Exited(0)`になる
+  - `Exited(137)`は`docker stop`したコンテナ
+  ```
+  user01@docker-test:~$ docker ps -a
+  CONTAINER ID   IMAGE     COMMAND        CREATED          STATUS                        PORTS     NAMES
+  d1c6582e0c92   ubuntu    "sleep 2000"   33 seconds ago   Exited (137) 10 seconds ago             trusting_williamson
+  66a6fa19adca   ubuntu    "sleep 20"     3 minutes ago    Exited (0) 2 minutes ago                dreamy_murdock
+  6fd8398f7f52   ubuntu    "bash"         5 minutes ago    Exited (0) 5 minutes ago                boring_tesla
+  ```
+- stop
+  - コンテナIDかnamesを指定する必要がある
+  ```
+   docker stop <container-id>/<container-name>
+  ```
+- rm
+  - 永久に削除したいとき
+  ```
+   docker rm <container-id>/<container-name>
+  ```
+- 不要なコンテナの削除
+  ```
+   docker rm <id>/<names>
+  ```
+- 削除するコンテナのid(先頭から3文字とかで大丈夫)を複数指定も可能
+  ```
+  user01@docker-test:~$ docker ps -a
+  CONTAINER ID   IMAGE     COMMAND        CREATED          STATUS                        PORTS     NAMES
+  d1c6582e0c92   ubuntu    "sleep 2000"   33 seconds ago   Exited (137) 10 seconds ago             trusting_williamson
+  66a6fa19adca   ubuntu    "sleep 20"     3 minutes ago    Exited (0) 2 minutes ago                dreamy_murdock
+  6fd8398f7f52   ubuntu    "bash"         5 minutes ago    Exited (0) 5 minutes ago                boring_tesla 
+  user01@docker-test:~$ docker rm 66a d1c
+  66a
+  d1c
+  user01@docker-test:~$ docker ps -a
+  CONTAINER ID   IMAGE     COMMAND   CREATED          STATUS                      PORTS     NAMES
+  6fd8398f7f52   ubuntu    "bash"    10 minutes ago   Exited (0) 10 minutes ago             boring_tesla
+  ```
+- images
+  - ホスト上にある利用可能なイメージ一覧とサイズをリスト表示
+  ```
+   docker images
+  ```
+- rmi
+  - イメージの削除
+  - 削除前にそのイメージから実行されているコンテナがないことを確認する必要がある
+  ```
+   docker rmi nginx
+  ```
+- pull
+  - ただイメージをダウンロードするだけ(起動しない)
+  ```
+   docker pull nginx
+  ```
+- exec
+  - コンテナ上でコマンドを実行することができる
+  ```
+   docker exec <container-name> <実行するlinuxコマンド>
+  ```
+- attach
+  - バックグラウンド実行中のコンテナにアタッチバックしたいとき
+  ```
+   docker attach <container-id>/<container-name>
+  ```
+- コンテナの詳細情報
+  - すべての詳細情報をjsonで表示する
+  - jqだと当然見やすい
+  ```
+   docker inspect <container-name>/<container-id>
+  ```
+- バックグラウンドのコンテナのログ表示
+  ```
+    docker log <container-name>/<container-id>
+  ```
+- 高度オプション
+  - アタッチモードとデタッチモード
+    - デタッチモードは`-d`のこと
+    - アタッチモードは`docker attach <container-id/name>`
+    - `Ctl+c`とかでは抜けられない
+- docker コンテナの内部IPの確認
+  ```
+  user01@docker-test:~$ docker inspect ee | jq '.[].NetworkSettings.IPAddress'
+  "172.17.0.2"
+  ```
+- docker imageの全消し
+  ``` bash
+    docker image prune -a
+  ```
 
 >dockerコマンドの「docker image prune -a」の意味は以下の通りです。
 　docker image prune は「使われていない（dangling）イメージ」を削除するコマンドです。danglingイメージとはタグがついていない中間イメージなどで、実際にどのコンテナからも参照されていないものを指します。
 　-a オプションをつけることで、「現在使われていない全てのイメージ」を削除対象にします。タグが付いたイメージも含まれるため、より多くのイメージを削除します。ただし、動作中のコンテナで使われているイメージは削除されません。
 
-### システム情報の表示
-- docker info
-``` bash
-  docker info | more
-```
-### イメージのレイヤーヒストリー
-```
- docker history <image-id>
-```
-### 実際のイメージのディスク使用量
-```
- docker system df
- #イメージ別
- docker system df -v
-```
-
+- システム情報の表示
+  - docker info
+  ``` bash
+    docker info | more
+  ```
+- イメージのレイヤーヒストリー
+  ```
+   docker history <image-id>
+  ```
+- 実際のイメージのディスク使用量
+  ```
+   docker system df
+   #イメージ別
+   docker system df -v
+  ```
 ## Tagについて
+- image名のあとに`:`で区切ってバージョンをしてする
+- 例えば `ubuntu:latest`　←　これをタグという
+- タグを指定しない場合、デフォルトのタグを最新とみなす
+- latestは最新タグで作成者によって管理される
+- docker hubで確認できる
+  - <img width="1200" height="685" alt="Image" src="https://github.com/user-attachments/assets/0dbc5697-7843-4840-aa9a-e48680f08fc3" />
+  - `24.04`に`latest`がついている
 ## Port Mapping & Port Publishing
+- 例えばコンテナでWebアプリを起動した場合
+```
+docker run <webapp>
+* Running on http://0.0.0.0:5000/(Press CTRL + C to quit)
+```
+- port 5000でアプリが起動する
+- コンテナにはデフォルトでIPが割り当てられる `172.17.0.2`
+- これはDockerホスト内のインターナルIPなのでホスト内からは`http://172.17.0.2:5000`でアクセスできる
+- それ以外からはDockerホストのIPを使用すればいいのだが、コンテナのポートをDockerホストのポートにマッピングする必要がある
+```
+ docker run -p 80:5000 <webapp>
+```
+- `-p`を使用してコンテナのport5000をホストの80にマッピング
+- ユーザーからはホストのIP、例えば`http://192.168.1.5:80`でアクセスできるようになる
+- マルチコンテナで実行できるため、複数のコンテナを別々のポートにマッピングして実行できる
+
 ## コンテナデータの永続化について
+- コンテナではどのようにデータの永続化するのか？
+  - 例えばデータベース(Mysql)のコンテナを起動すると、そのデータファイルはコンテナ内の`/var/lib/mysql`の場所に格納される
+  - コンテナは独立したファイルシステムを持つため、すべてのファイルの変更はコンテナ内で行われる
+  - コンテナを消すともちろんデータも消える
+  - 永続化したい場合はコンテナ外のディレクトリをコンテナ内のディレクトリにマッピングすることになる
+```
+ docker run -v /opt/datadir:/var/lib/mysql mysql
+```
+  - ホスト上のディレクトリ`/opt/datadir`をコンテナ内にマウントしている
+- ディスクマッピングするとデータを永続化できた。
+  - Jenkinsのコンテナ起動時にポートマッピングとディスクマッピング
+```
+docker run -p 8080:8080 -v /root/my-jenkins-data:/var/jenkins_home -u root jenkins/jenkins
+```
 ## 環境変数
 - 実行するpythonスクリプトの中で環境変数を使用する場合
 - pythonの中では
